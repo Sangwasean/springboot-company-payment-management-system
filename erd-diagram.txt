@@ -1,0 +1,53 @@
++-------------------+      +--------------------+      +-------------------+
+| Employee          |----*-| Employment         |      | Role              |
+|-------------------|      |--------------------|      |-------------------|
+| PK code (VARCHAR) |      | PK code (VARCHAR)  |      | PK id (BIGINT)    |
+| firstName         |      | FK employee_code   |----*-| employee_roles    |
+| lastName          |      | department         |      |-------------------|
+| email (UNIQUE)    |      | position           |      | FK employee_code  |
+| password          |      | baseSalary         |      | FK role_id        |
+| mobile            |      | status             |      +-------------------+
+| dateOfBirth       |      | joiningDate        |
+| status            |      +--------------------+      +-------------------+
++-------------------+                |                 | Deductions        |
+         |                           |                 |-------------------|
+         |                           |                 | PK code (VARCHAR) |
+         |                           |                 | deductionName(UNQ)|
+         |                           |                 | percentage        |
+         |                           |                 +-------------------+
+         |                           |
+         |        +------------------+
+         |        |
+         |        |
+         +-------- Cassandra, or a NoSQL DB, might be better here for historical payslips
+                  | Payslip                           |
+                  |-----------------------------------|
+                  | PK id (BIGINT)                    |
+                  | FK employee_code (Employee)       |
+                  | houseAmount                       |
+                  | transportAmount                   |
+                  | employeeTaxedAmount               |
+                  | pensionAmount                     |
+                  | medicalInsuranceAmount            |
+                  | otherTaxedAmount                  |
+                  | grossSalary                       |
+                  | netSalary                         |
+                  | month                             |
+                  | year                              |
+                  | status                            |
+                  | UNIQUE (employee_code, month, year)|
+                  +-----------------------------------+
+                           |
+                           | (Triggered by Payslip status update)
+                           |
+                  +-----------------------------------+
+                  | Message                           |
+                  |-----------------------------------|
+                  | PK id (BIGINT)                    |
+                  | FK employee_code (Employee)       |
+                  | message_content (TEXT)            |
+                  | sent_at (TIMESTAMP)               |
+                  | month                             |
+                  | year                              |
+                  | email_sent_status (e.g. UNSENT, SENT, FAILED) |
+                  +-----------------------------------+

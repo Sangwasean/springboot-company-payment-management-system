@@ -1,0 +1,38 @@
+Application Architecture:
+
+
+1.Presentation Layer (Controllers):
+
+Exposes RESTful API endpoints (@RestController).
+Handles HTTP requests and responses.
+Delegates business logic to the Service Layer.
+Uses DTOs (Data Transfer Objects) for API contracts.
+Handles Authentication/Authorization via Spring Security.
+
+2.Service Layer (@Service):
+
+Contains business logic (e.g., payroll calculation, user management).
+Orchestrates calls to repositories and other services.
+Manages transactions (@Transactional).
+
+3.Data Access Layer (Repositories):
+
+Interfaces extending Spring Data JPA's JpaRepository (or CrudRepository).
+Handles database interactions (CRUD, custom queries).
+JPA Entities define the object-relational mapping.
+
+4.Domain Layer (Entities/POJOs):
+
+JPA Entities representing database tables.
+Other plain old Java objects (POJOs) like DTOs, Enums.
+
+5.Security Layer:
+
+Spring Security configuration.
+JWT generation, validation, and filter.
+UserDetailsService implementation.
+
+6.Infrastructure Layer:
+Database (e.g., PostgreSQL).
+Email Sender (Spring Mail).
+Potentially caching, message queues (though not explicitly required beyond email).

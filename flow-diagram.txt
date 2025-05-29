@@ -1,0 +1,66 @@
+sequenceDiagram
+    participant M as Manager
+    participant A as Admin
+    participant E as Employee
+    participant Gateway as API Gateway/LB (Optional)
+    participant Controller as Spring Boot Controllers
+    participant Service as Spring Boot Services
+    participant Repository as Spring Data JPA Repositories
+    participant DB as Database (PostgreSQL)
+    participant Mail as Email Service
+
+    M->>Gateway: POST /api/payroll/generate?month=1&year=2025 (JWT Auth)
+    Gateway->>Controller: Forward Request
+    Controller->>Service: processPayroll(month, year)
+    Service->>Repository: findActiveEmployeesWithEmployment()
+    Repository->>DB: SELECT * FROM employee emp JOIN employment em ON emp.id = em.employee_id WHERE emp.status='ACTIVE' AND em.status='ACTIVE'
+    DB-->>Repository: List<Employee>
+    Repository-->>Service: List<Employee>
+    Service->>Repository: findAllDeductions()
+    Repository->>DB: SELECT * FROM deductions
+    DB-->>Repository: List<Deduction>
+    Repository-->>Service: List<Deduction>
+    loop For each Employee
+        Service->>Service: calculateSalary(employee, deductions)
+        Service->>Repository: savePayslip(new Payslip(status=PENDING))
+        Repository->>DB: INSERT INTO payslip (...)
+        DB-->>Repository: Saved Payslip
+    end
+    Service-->>Controller: Payroll Generated (Pending)
+    Controller-->>M: HTTP 200 OK
+
+    Note over M,A,E: Later...
+
+    A->>Gateway: PUT /api/payroll/approve?month=1&year=2025 (JWT Auth)
+    Gateway->>Controller: Forward Request
+    Controller->>Service: approvePayroll(month, year)
+    Service->>Repository: findPendingPayslips(month, year)
+    Repository->>DB: SELECT * FROM payslip WHERE month=? AND year=? AND status='PENDING'
+    DB-->>Repository: List<Payslip>
+    Repository-->>Service: List<Payslip>
+    loop For each Payslip
+        Service->>Repository: updatePayslipStatus(payslip.id, 'PAID')
+        Repository->>DB: UPDATE payslip SET status='PAID' WHERE id=?
+        Note right of DB: DB Trigger on Payslip UPDATE fires!
+        DB->>DB: INSERT INTO message (employee_id, message_content, ...)
+    end
+    Service->>Repository: getNewlyGeneratedMessages(month, year)
+    Repository->>DB: SELECT * FROM message WHERE month=? AND year=? AND email_sent_status='UNSENT' (assuming a new flag)
+    DB-->>Repository: List<Message>
+    Repository-->>Service: List<Message>
+    loop For each Message
+        Service->>Mail: sendEmail(employee.email, message.content)
+        Service->>Repository: updateMessageStatus(message.id, 'SENT')
+    end
+    Service-->>Controller: Payroll Approved & Notifications Initiated
+    Controller-->>A: HTTP 200 OK
+
+    E->>Gateway: GET /api/payslips/my?month=1&year=2025 (JWT Auth)
+    Gateway->>Controller: Forward Request
+    Controller->>Service: getMyPayslip(employeeId, month, year)
+    Service->>Repository: findPayslipByEmployeeAndMonthYear(employeeId, month, year)
+    Repository->>DB: SELECT * FROM payslip WHERE employee_id=? AND month=? AND year=?
+    DB-->>Repository: Payslip
+    Repository-->>Service: Payslip
+    Service-->>Controller: Payslip Data
+    Controller-->>E: Payslip Details
